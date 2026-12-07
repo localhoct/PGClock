@@ -633,25 +633,52 @@
         drop-shadow(0 0 10px rgba(255,95,0,0.5));
       vector-effect: non-scaling-stroke;
     }
-    .usage-line-point-target { cursor: pointer; }
-    .usage-line-hit { fill: transparent; }
-    .usage-line-point {
-      fill: #ffd0a0;
-      stroke: #ff5f00;
-      stroke-width: 2.2;
-      filter: drop-shadow(0 0 5px rgba(255,106,0,0.9));
-      vector-effect: non-scaling-stroke;
-      transform-box: fill-box;
-      transform-origin: center;
-      transition: transform 0.16s ease, fill 0.16s ease;
+    .usage-plot {
+      position: relative;
+      height: 150px;
     }
-    .usage-line-point-target:hover .usage-line-point,
-    .usage-line-point-target:focus .usage-line-point,
-    .usage-line-point-target.active .usage-line-point {
-      fill: #fff;
-      transform: scale(1.45);
+    .usage-plot .usage-line-svg { height: 100%; }
+    .usage-points {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .usage-line-point-target {
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      margin: -14px 0 0 -14px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      pointer-events: auto;
+      -webkit-appearance: none;
+      appearance: none;
+      touch-action: manipulation;
     }
     .usage-line-point-target:focus { outline: none; }
+    .usage-line-point-target:focus-visible .usage-line-point {
+      box-shadow: 0 0 0 3px rgba(255,255,255,0.6), 0 0 8px rgba(255,106,0,0.9);
+    }
+    .usage-line-point {
+      display: block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ffd0a0;
+      border: 1.5px solid #ff6a00;
+      box-shadow: 0 0 6px rgba(255,106,0,0.85);
+      transition: transform 0.16s ease, background 0.16s ease;
+    }
+    .usage-line-point-target:hover .usage-line-point,
+    .usage-line-point-target.active .usage-line-point {
+      background: #fff;
+      transform: scale(1.5);
+    }
     .usage-point-tooltip {
       position: absolute;
       z-index: 4;
@@ -690,25 +717,26 @@
       white-space: nowrap;
     }
     .usage-line-labels {
-      display: grid;
-      grid-template-columns: repeat(var(--point-count), minmax(0, 1fr));
-      align-items: center;
-      gap: 0;
+      position: relative;
+      height: 16px;
       margin-top: 4px;
       margin-left: 30px;
-      padding: 0 2px;
     }
     .usage-line-label {
-      color: rgba(255,255,255,0.5);
+      position: absolute;
+      top: 0;
+      transform: translateX(-50%);
+      color: rgba(255,255,255,0.62);
       font-size: 10.5px;
       font-weight: 700;
+      line-height: 16px;
       text-align: center;
       white-space: nowrap;
       direction: ltr;
     }
     .usage-line-labels.dense .usage-line-label {
-      font-size: 7px;
-      letter-spacing: -0.08em;
+      font-size: 10px;
+      letter-spacing: 0;
     }
     .usage-empty {
       min-height: 196px;
@@ -1494,7 +1522,7 @@
         min-height: 0;
         padding: 8px 8px 6px;
       }
-      .usage-line-svg,
+      .usage-plot,
       .usage-y-axis {
         height: clamp(145px, 22vh, 218px);
       }
@@ -1502,7 +1530,7 @@
         font-size: 10px;
       }
       .usage-line-labels.dense .usage-line-label {
-        font-size: 7px;
+        font-size: 9px;
       }
       .usage-ranges {
         flex: 0 0 auto;
@@ -2752,24 +2780,26 @@
           '<b>' + toPersianDigits(tickGb) + '</b><small>GB</small></span>';
       }
     }
-    var pointNodes = points.map(function (point, idx) {
+    var pointNodes = points.map(function (point) {
       var label = formatUsageTooltipDate(point.time);
       var readable = label + '، ' + formatBytes(point.value);
-      return '<g class="usage-line-point-target" tabindex="0" role="button"' +
-        ' aria-label="' + escapeAttr(readable) + '" data-value="' + point.value + '" data-label="' + escapeAttr(label) + '"' +
-        ' data-x="' + point.x + '" data-y="' + point.y + '">' +
-        '<circle class="usage-line-hit" cx="' + point.x + '" cy="' + point.y + '" r="9"></circle>' +
-        '<circle class="usage-line-point" cx="' + point.x + '" cy="' + point.y + '" r="3.6"></circle>' +
-        '<title>' + escapeHtml(readable) + '</title></g>';
+      return '<button type="button" class="usage-line-point-target"' +
+        ' style="left:' + chartNumber(point.x / width * 100) + '%;top:' + chartNumber(point.y / height * 100) + '%"' +
+        ' aria-label="' + escapeAttr(readable) + '" title="' + escapeAttr(readable) + '"' +
+        ' data-value="' + point.value + '" data-label="' + escapeAttr(label) + '">' +
+        '<span class="usage-line-point"></span></button>';
     }).join('');
     var labels = buckets.map(function (bucket, idx) {
-      return '<span class="usage-line-label">' + escapeHtml(usageXAxisLabel(range, bucket, idx, buckets.length)) + '</span>';
+      var text = usageXAxisLabel(range, bucket, idx, buckets.length);
+      if (!text) return '';
+      return '<span class="usage-line-label" style="left:' + chartNumber(points[idx].x / width * 100) + '%">' + escapeHtml(text) + '</span>';
     }).join('');
     $('usage-total-label').textContent = meta.totalLabel;
     $('usage-total').textContent = formatBytes(total);
     chart.innerHTML = '<div class="usage-line-chart">' +
       '<div class="usage-chart-stage">' +
         '<div class="usage-y-axis" aria-hidden="true">' + yLabels + '</div>' +
+        '<div class="usage-plot">' +
         '<svg class="usage-line-svg" viewBox="0 0 ' + width + ' ' + height + '" preserveAspectRatio="none" role="img" aria-label="نمودار خطی مصرف">' +
           '<defs><linearGradient id="usage-area-gradient" x1="0" y1="0" x2="0" y2="1">' +
             '<stop offset="0%" stop-color="#ff7900" stop-opacity="0.42"></stop>' +
@@ -2780,10 +2810,11 @@
           '<path class="usage-line-area" d="' + areaPath + '"></path>' +
           '<path class="usage-line-glow" d="' + linePath + '"></path>' +
           '<path class="usage-line-path" d="' + linePath + '"></path>' +
-          pointNodes +
         '</svg>' +
+        '<div class="usage-points">' + pointNodes + '</div>' +
+        '</div>' +
       '</div>' +
-      '<div class="usage-line-labels' + (range === '1d' ? ' dense' : '') + '" style="--point-count:' + buckets.length + '">' + labels + '</div>' +
+      '<div class="usage-line-labels' + (range === '1d' ? ' dense' : '') + '">' + labels + '</div>' +
       '<div class="usage-point-tooltip" aria-hidden="true"><strong></strong><span></span></div>' +
     '</div>';
 
