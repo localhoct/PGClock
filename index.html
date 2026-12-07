@@ -27,13 +27,16 @@
       --glass-stroke-soft: rgba(255, 255, 255, 0.08);
       --specular: rgba(255, 255, 255, 0.16);
       --text: #fff;
-      --text-secondary: rgba(255, 255, 255, 0.62);
-      --text-tertiary: rgba(255, 255, 255, 0.42);
+      --text-secondary: rgba(255, 255, 255, 0.72);
+      --text-tertiary: rgba(255, 255, 255, 0.58);
       --fill: rgba(255, 255, 255, 0.055);
       --fill-thick: rgba(255, 106, 0, 0.14);
       --blue: #ff6a00;
       --green: #37e66f;
       --orange: #ff9f0a;
+      --on-accent: #1a0900;
+      --on-green: #04170a;
+      --accent-text: #ff9a4d;
       --tap: 48px;
       --shadow: 0 20px 56px rgba(0, 0, 0, 0.78);
       --pad-x: 24px;
@@ -144,7 +147,7 @@
       font-size: 17px;
       font-weight: 600;
       letter-spacing: -0.02em;
-      color: #fff;
+      color: var(--on-accent);
       background: var(--blue);
       box-shadow: 0 8px 28px rgba(255, 106, 0, 0.45), inset 0 1px 0 rgba(255,255,255,0.25);
       cursor: pointer;
@@ -517,7 +520,7 @@
     }
     .usage-total small {
       color: rgba(255,255,255,0.55);
-      font-size: 9px;
+      font-size: 10.5px;
       font-weight: 700;
     }
     .usage-total-value { color: #ffd0a0; }
@@ -682,7 +685,7 @@
       display: block;
       margin-top: 2px;
       color: var(--text-secondary);
-      font-size: 9px;
+      font-size: 10.5px;
       font-weight: 700;
       white-space: nowrap;
     }
@@ -697,7 +700,7 @@
     }
     .usage-line-label {
       color: rgba(255,255,255,0.5);
-      font-size: 10px;
+      font-size: 10.5px;
       font-weight: 700;
       text-align: center;
       white-space: nowrap;
@@ -1088,7 +1091,7 @@
       transform: translateY(1px);
     }
     .app-card .app-tag.tag-blue {
-      color: var(--blue);
+      color: var(--accent-text);
       background: rgba(255, 106, 0, 0.24);
       border-color: rgba(255, 106, 0, 0.4);
     }
@@ -1151,11 +1154,12 @@
     }
     .app-btns .im {
       background: var(--blue);
-      color: #fff;
+      color: var(--on-accent);
+      font-weight: 700;
     }
     .app-btns a.dl.copied,
     .app-btns a.im.copied {
-      color: #fff;
+      color: var(--on-green);
       background: var(--green);
       border-color: rgba(55, 230, 111, 0.46);
       box-shadow: 0 6px 20px rgba(55, 230, 111, 0.38);
@@ -1237,6 +1241,25 @@
     .announce-link { margin: 0.5rem 0 0; }
 
     .hidden { display: none !important; }
+    .btn-primary, .app-btns a, .tab-btn, .usage-range, .platform-toggle,
+    .btn-copy, .btn-qr, .btn-download, .btn-sub-link, .qr-close { cursor: pointer; }
+    @media (hover: hover) {
+      .btn-primary:hover { filter: brightness(1.08); box-shadow: 0 10px 32px rgba(255, 106, 0, 0.55), inset 0 1px 0 rgba(255,255,255,0.25); }
+      .app-btns .im:hover { filter: brightness(1.08); }
+      .app-btns .dl:hover { background: rgba(255, 106, 0, 0.24); border-color: var(--glass-stroke); }
+      .usage-range:hover:not(.active), .tab-btn:hover:not(.active) { color: #fff; }
+    }
+    button:focus-visible, a:focus-visible, .conn-row:focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: 2px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
 
     .toast {
       position: fixed;
@@ -1808,7 +1831,8 @@
     if (low.indexOf('vmess://') === 0) return 'vmess';
     if (low.indexOf('trojan://') === 0) return 'trojan';
     if (low.indexOf('wireguard://') === 0) return 'wireguard';
-    if (low.indexOf('hysteria') === 0) return 'hysteria';
+    if (low.indexOf('hysteria') === 0 || low.indexOf('hy2://') === 0) return 'hysteria';
+    if (low.indexOf('tuic://') === 0) return 'tuic';
     if (low.indexOf('ss://') === 0 || low.indexOf('shadowsocks') === 0) return 'shadowsocks';
     return 'proxy';
   }
@@ -1820,6 +1844,7 @@
       trojan: 'tint-blue',
       wireguard: 'tint-blue',
       hysteria: 'tint-blue',
+      tuic: 'tint-blue',
       shadowsocks: 'tint-blue',
       proxy: ''
     };
@@ -1859,11 +1884,13 @@
   }
 
   var qrModalText = '';
+  var qrRequestId = 0;
 
   function openQrModal(text, title, options) {
     if (!text) return;
     options = options || {};
     qrModalText = text;
+    var qrRequest = ++qrRequestId;
     var modal = $('qr-modal');
     var canvas = $('qr-canvas');
     var linkRow = $('qr-link-row');
@@ -1883,6 +1910,7 @@
     modal.setAttribute('aria-hidden', 'false');
 
     loadQRCode().then(function () {
+      if (qrRequest !== qrRequestId) return;
       canvas.innerHTML = '';
       try {
         new QRCode(canvas, {
@@ -1898,12 +1926,15 @@
         toast('لینک برای QR خیلی طولانی است');
       }
     }).catch(function () {
+      if (qrRequest !== qrRequestId) return;
+      qrLibPromise = null;
       closeQrModal();
       toast('خطا در ساخت QR');
     });
   }
 
   function closeQrModal() {
+    qrRequestId++;
     var modal = $('qr-modal');
     modal.classList.remove('show');
     modal.setAttribute('aria-hidden', 'true');
@@ -2045,7 +2076,7 @@
     if (n == null || isNaN(n)) return '—';
     if (n === 0) return '۰ بایت';
     var u = ['بایت','کیلوبایت','مگابایت','گیگابایت','ترابایت'];
-    var i = Math.min(u.length - 1, Math.floor(Math.log(n) / Math.log(1024)));
+    var i = Math.max(0, Math.min(u.length - 1, Math.floor(Math.log(n) / Math.log(1024))));
     var value = (n / Math.pow(1024, i)).toFixed(i > 1 ? 1 : 0);
     return toPersianDigits(value).replace(/\./g, '٫') + ' ' + u[i];
   }
@@ -2298,18 +2329,23 @@
       toast('کپی شد');
       if (btn) flashCopy(btn);
     };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      return navigator.clipboard.writeText(text).then(done);
-    }
-    return new Promise(function (resolve, reject) {
+    var fallback = function () {
       var ta = document.createElement('textarea');
       ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
       document.body.appendChild(ta);
       ta.select();
-      try { document.execCommand('copy'); done(); resolve(); }
-      catch (e) { reject(e); }
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
       document.body.removeChild(ta);
-    });
+      if (ok) done(); else toast('کپی انجام نشد');
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(done, fallback);
+    }
+    fallback();
+    return Promise.resolve();
   }
 
   function firstParam(params, keys) {
@@ -2428,7 +2464,7 @@
         if (!res.ok) return [];
         return res.text().then(function (text) {
           return text.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(function (l) {
-            return l && linkType(l) !== 'proxy';
+            return l && /^[a-z][a-z0-9+.-]*:\/\//i.test(l);
           });
         });
       })
@@ -2890,7 +2926,8 @@
     if (low.indexOf('vmess://') === 0) return 'VMess';
     if (low.indexOf('trojan://') === 0) return 'Trojan';
     if (low.indexOf('wireguard://') === 0) return 'WireGuard';
-    if (low.indexOf('hysteria') === 0) return 'Hysteria';
+    if (low.indexOf('hysteria') === 0 || low.indexOf('hy2://') === 0) return 'Hysteria';
+    if (low.indexOf('tuic://') === 0) return 'TUIC';
     if (low.indexOf('ss://') === 0 || low.indexOf('shadowsocks') === 0) return 'Shadowsocks';
     return 'Proxy';
   }
@@ -2909,6 +2946,7 @@
     } else if (/^\d{4}-\d{2}-\d{2}[T\s]/.test(normalized) && !/(?:Z|[+-]\d{2}:?\d{2})$/i.test(normalized)) {
       normalized = normalized.replace(' ', 'T') + 'Z';
     }
+    normalized = normalized.replace(/(\.\d{3})\d+/, '$1');
     var time = new Date(normalized).getTime();
     return isFinite(time) && time > 0 ? time : null;
   }
@@ -3328,8 +3366,10 @@
         pageData.headers = infoResult.headers || {};
         renderUser(pageData.user);
         renderAnnounce(pageData.headers);
-        localStorage.setItem(LS_PANEL, ctx.panel);
-        localStorage.setItem(LS_TOKEN, ctx.subUrl);
+        try {
+          localStorage.setItem(LS_PANEL, ctx.panel);
+          localStorage.setItem(LS_TOKEN, ctx.subUrl);
+        } catch (e) {}
         hideLoading();
         showMain();
       })
@@ -3404,8 +3444,12 @@
 
   (function init() {
     cleanupPageCache();
-    var savedPanel = localStorage.getItem(LS_PANEL);
-    var savedToken = localStorage.getItem(LS_TOKEN);
+    var savedPanel = null;
+    var savedToken = null;
+    try {
+      savedPanel = localStorage.getItem(LS_PANEL);
+      savedToken = localStorage.getItem(LS_TOKEN);
+    } catch (e) {}
     if (savedPanel) $('panel-url').value = savedPanel;
     if (savedToken) $('sub-token').value = savedToken;
 
